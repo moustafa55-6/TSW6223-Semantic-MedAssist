@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Medical Assistant</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+<div class="bg-animation" aria-hidden="true">
+    <div class="circle c1"></div>
+    <div class="circle c2"></div>
+    <div class="circle c3"></div>
+</div>
+
+<nav class="navbar" role="navigation" aria-label="Main navigation">
+    <div class="nav-logo"><i class="fas fa-heartbeat" aria-hidden="true"></i> MedAssist</div>
+    <div class="nav-stats" aria-label="Database statistics">
+        <div class="stat-pill"><i class="fas fa-virus" aria-hidden="true"></i> {{ stats.diseases }} Diseases</div>
+        <div class="stat-pill"><i class="fas fa-pills" aria-hidden="true"></i> {{ stats.drugs }}+ Medications</div>
+        <div class="stat-pill"><i class="fas fa-user-md" aria-hidden="true"></i> {{ stats.doctors }} Specialists</div>
+    </div>
+    <div class="nav-actions">
+        <button class="font-btn" onclick="changeFontSize(1)" title="Increase font size"><i class="fas fa-font"></i>+</button>
+        <button class="font-btn" onclick="changeFontSize(-1)" title="Decrease font size"><i class="fas fa-font"></i>-</button>
+        <button class="voice-nav-btn" onclick="startVoiceSearch()" title="Voice Search"><i class="fas fa-microphone"></i></button>
+        <button class="lang-btn" id="langBtn" onclick="toggleLanguage()">🌐 عربي</button>
+        {% if user_info %}
+        <div class="user-menu">
+            <div class="user-info"><i class="fas fa-user-circle"></i> {{ user_info.username }}</div>
+            {% if user_info.role == 'doctor' %}
+            <a href="/doctor/dashboard" class="dash-link-btn"><i class="fas fa-chart-line"></i> Dashboard</a>
+            {% endif %}
+            <button class="logout-nav-btn" onclick="doLogout()" title="Logout"><i class="fas fa-sign-out-alt"></i></button>
+        </div>
+        {% else %}
+        <a href="/login" class="login-nav-btn"><i class="fas fa-sign-in-alt"></i> Login</a>
+        <a href="/register" class="register-nav-btn"><i class="fas fa-user-plus"></i> Register</a>
+        {% endif %}
+    </div>
+</nav>
+
+<div class="container" role="main">
+    <div class="header">
+        <div class="logo-pulse" aria-hidden="true">
+            <div class="pulse-ring"></div>
+            <div class="pulse-ring delay"></div>
+            <i class="fas fa-heartbeat"></i>
+        </div>
+        <h1 id="mainTitle">Smart Medical Assistant</h1>
+        <p class="subtitle"><span id="subtitleText">Powered by</span> <span class="tag">RDF</span> <span class="tag">OWL</span> <span class="tag">SPARQL</span></p>
+    </div>
+
+    <div class="search-section" role="search">
+        <div class="search-bar">
+            <i class="fas fa-search search-icon" aria-hidden="true"></i>
+            <input type="text" id="customInput" placeholder="Search any disease..." autocomplete="off" aria-label="Search for a disease"/>
+            <button onclick="startVoiceSearch()" aria-label="Voice search" class="voice-btn"><i class="fas fa-microphone" id="micIcon"></i></button>
+            <button onclick="searchCustom()" aria-label="Search"><i class="fas fa-arrow-right"></i></button>
+        </div>
+        <div id="suggestions" class="suggestions" role="listbox"></div>
+    </div>
+
+    <div class="dashboard" role="region" aria-label="Statistics">
+        <div class="dash-card"><div class="dash-icon blue"><i class="fas fa-database"></i></div><div class="dash-info"><div class="dash-num">{{ stats.diseases }}</div><div class="dash-label">Diseases</div></div></div>
+        <div class="dash-card"><div class="dash-icon red"><i class="fas fa-pills"></i></div><div class="dash-info"><div class="dash-num">40+</div><div class="dash-label">Medications</div></div></div>
+        <div class="dash-card"><div class="dash-icon green"><i class="fas fa-user-md"></i></div><div class="dash-info"><div class="dash-num">{{ stats.doctors }}</div><div class="dash-label">Specialists</div></div></div>
+        <div class="dash-card"><div class="dash-icon purple"><i class="fas fa-hospital"></i></div><div class="dash-info"><div class="dash-num">10</div><div class="dash-label">Specialties</div></div></div>
+    </div>
+
+    <div class="categories">
+        <h3 id="filterTitle"><i class="fas fa-filter"></i> Filter by Specialty</h3>
+        <div class="category-tabs">
+            <button class="tab active" onclick="filterDiseases('all',this)">🏥 All</button>
+            <button class="tab" onclick="filterDiseases('Cardiology',this)">❤️ Cardiology</button>
+            <button class="tab" onclick="filterDiseases('Neurology',this)">🧠 Neurology</button>
+            <button class="tab" onclick="filterDiseases('Pulmonology',this)">🫁 Pulmonology</button>
+            <button class="tab" onclick="filterDiseases('Infectious Disease',this)">🦠 Infectious</button>
+            <button class="tab" onclick="filterDiseases('Endocrinology',this)">⚗️ Endocrinology</button>
+            <button class="tab" onclick="filterDiseases('Other',this)">➕ Other</button>
+        </div>
+    </div>
+
+    <div class="diseases-grid" id="diseasesGrid">
+        {% for disease in diseases %}
+        <div class="disease-card" onclick="searchDisease('{{ disease.name }}')" data-specialty="{{ disease.specialty }}" tabindex="0" aria-label="{{ disease.name }}" onkeypress="if(event.key==='Enter') searchDisease('{{ disease.name }}')">
+            <div class="disease-icon">{{ disease.icon }}</div>
+            <div class="disease-name">{{ disease.name }}</div>
+            <div class="disease-specialty">{{ disease.specialty }}</div>
+            <div class="card-arrow"><i class="fas fa-chevron-right"></i></div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="upload-section">
+        <div class="upload-header">
+            <div class="upload-icon"><i class="fas fa-file-medical"></i></div>
+            <div><h2 id="uploadTitle">Medical File Analyzer</h2><p id="uploadSubtitle">Upload a prescription or medical report for analysis</p></div>
+        </div>
+        <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()" tabindex="0"
+             ondragover="event.preventDefault();this.classList.add('drag-over')"
+             ondragleave="this.classList.remove('drag-over')"
+             ondrop="handleDrop(event)">
+            <i class="fas fa-cloud-upload-alt"></i>
+            <p id="uploadAreaText">Click or drag & drop a file here</p>
+            <span>Supports: PDF, JPG, PNG, TXT</span>
+            <input type="file" id="fileInput" accept=".pdf,.jpg,.jpeg,.png,.txt" style="display:none" onchange="analyzeFile(this)"/>
+        </div>
+        <div class="upload-result" id="uploadResult" style="display:none;"></div>
+    </div>
+
+    <div class="symptom-section">
+        <div class="symptom-header">
+            <div class="symptom-icon"><i class="fas fa-stethoscope"></i></div>
+            <div><h2 id="symptomTitle">Symptom Checker</h2><p id="symptomSubtitle">Enter symptoms to find possible diseases with confidence scores</p></div>
+            <button class="voice-sym-btn" onclick="startSymptomVoice()"><i class="fas fa-microphone"></i> Voice</button>
+        </div>
+        <div class="symptom-input-area">
+            <div class="symptom-tags" id="symptomTags"></div>
+            <div class="symptom-input-row">
+                <div class="sym-input-wrap">
+                    <input type="text" id="symptomInput" placeholder="Type a symptom..." autocomplete="off"/>
+                    <div class="sym-autocomplete" id="symAutocomplete"></div>
+                </div>
+                <button onclick="addSymptom()" class="add-sym-btn"><i class="fas fa-plus"></i> Add</button>
+            </div>
+            <button class="analyze-btn" onclick="analyzeSymptoms()">
+                <span id="analyzeText"><i class="fas fa-search-plus"></i> Analyze Symptoms</span>
+                <span id="analyzeLoader" style="display:none"><i class="fas fa-spinner fa-spin"></i> Analyzing...</span>
+            </button>
+        </div>
+        <div class="symptom-results" id="symptomResults" style="display:none;"></div>
+    </div>
+
+    <div class="results" id="results" style="display:none;">
+        <div class="result-banner">
+            <div class="result-title">
+                <span class="result-icon" id="resultIcon"></span>
+                <div>
+                    <h2 id="diseaseName"></h2>
+                    <div class="result-meta">
+                        <span class="severity-badge" id="severityBadge"></span>
+                        <span class="age-badge" id="ageBadge"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="result-actions">
+                <button class="tts-btn" onclick="speakResult()" title="Read aloud"><i class="fas fa-volume-up"></i></button>
+                <button class="pdf-btn" onclick="exportPDF()" title="Download PDF"><i class="fas fa-file-pdf"></i></button>
+                <button class="close-btn" onclick="closeResults()"><i class="fas fa-times"></i></button>
+            </div>
+        </div>
+        <div class="description-box" id="descriptionBox"></div>
+        <div class="cards-grid">
+            <div class="card symptoms-card">
+                <div class="card-header"><div class="card-icon-wrap green"><i class="fas fa-thermometer-half"></i></div><h3>Symptoms</h3></div>
+                <ul id="symptomsList"></ul>
+            </div>
+            <div class="card drugs-card">
+                <div class="card-header"><div class="card-icon-wrap red"><i class="fas fa-pills"></i></div><h3>Medications</h3></div>
+                <div id="drugsList"></div>
+            </div>
+            <div class="card doctors-card">
+                <div class="card-header"><div class="card-icon-wrap yellow"><i class="fas fa-user-md"></i></div><h3>Specialist</h3></div>
+                <ul id="doctorsList"></ul>
+                <div class="prevention-box" id="preventionBox"></div>
+                <div class="action-buttons" id="actionButtons"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="no-result" id="noResult" style="display:none;">
+        <i class="fas fa-search"></i><p>Disease not found. Try another name.</p>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal()">
+    <div class="modal" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <h3><i class="fas fa-calendar-check"></i> Book Appointment</h3>
+            <button onclick="closeModal()"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <div class="modal-doctor" id="modalDoctor"></div>
+            <div class="form-group"><label>Patient Name</label><input type="text" id="patientName" placeholder="Enter your name"/></div>
+            <div class="form-group"><label>Date</label><input type="date" id="appointmentDate"/></div>
+            <div class="form-group"><label>Time</label>
+                <select id="appointmentTime">
+                    <option>09:00 AM</option><option>10:00 AM</option><option>11:00 AM</option>
+                    <option>02:00 PM</option><option>03:00 PM</option><option>04:00 PM</option>
+                </select>
+            </div>
+            <button class="confirm-btn" onclick="confirmAppointment()"><i class="fas fa-check"></i> Confirm Appointment</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const allDiseases = {{ diseases | tojson }};
+const allSymptoms = {{ all_symptoms | tojson }};
+const specialtyOther = ['Psychiatry','Hematology','Rheumatology','Nephrology','Oncology','Hepatology','Dermatology'];
+const specialtyMap = {'Cardiology':['Cardiology'],'Neurology':['Neurology'],'Pulmonology':['Pulmonology'],'Infectious Disease':['Infectious Disease'],'Endocrinology':['Endocrinology'],'Other':specialtyOther};
+let currentResult = null;
+let fontSize = 16;
+let symptoms = [];
+let currentLang = 'en';
+
+const translations = {
+    en: {title:'Smart Medical Assistant',subtitle:'Powered by',search:'Search any disease...',filter:'Filter by Specialty',symptoms_title:'Symptom Checker',symptoms_sub:'Enter symptoms to find possible diseases with confidence scores',analyze:'Analyze Symptoms',upload_title:'Medical File Analyzer',upload_sub:'Upload a prescription or medical report for analysis',upload_area:'Click or drag & drop a file here'},
+    ar: {title:'المساعد الطبي الذكي',subtitle:'مدعوم بـ',search:'ابحث عن أي مرض...',filter:'تصفية حسب التخصص',symptoms_title:'فاحص الأعراض',symptoms_sub:'أدخل الأعراض للعثور على الأمراض المحتملة',analyze:'تحليل الأعراض',upload_title:'محلل الملفات الطبية',upload_sub:'ارفع وصفة طبية أو تقرير طبي للتحليل',upload_area:'انقر أو اسحب وأفلت ملفاً هنا'}
+};
+
+function changeFontSize(delta) {
+    fontSize = Math.min(22, Math.max(12, fontSize + delta));
+    document.body.style.fontSize = fontSize + 'px';
+}
+
+function toggleLanguage() {
+    currentLang = currentLang === 'en' ? 'ar' : 'en';
+    const t = translations[currentLang];
+    const isAr = currentLang === 'ar';
+    document.documentElement.dir = isAr ? 'rtl' : 'ltr';
+    document.getElementById('mainTitle').textContent = t.title;
+    document.getElementById('subtitleText').textContent = t.subtitle;
+    document.getElementById('customInput').placeholder = t.search;
+    document.getElementById('filterTitle').innerHTML = `<i class="fas fa-filter"></i> ${t.filter}`;
+    document.getElementById('symptomTitle').textContent = t.symptoms_title;
+    document.getElementById('symptomSubtitle').textContent = t.symptoms_sub;
+    document.getElementById('analyzeText').innerHTML = `<i class="fas fa-search-plus"></i> ${t.analyze}`;
+    document.getElementById('uploadTitle').textContent = t.upload_title;
+    document.getElementById('uploadSubtitle').textContent = t.upload_sub;
+    document.getElementById('uploadAreaText').textContent = t.upload_area;
+    document.getElementById('langBtn').textContent = isAr ? '🌐 English' : '🌐 عربي';
+    showToast(isAr ? '🌐 تم التبديل للعربية' : '🌐 Switched to English', 2000);
+}
+
+function filterDiseases(specialty, btn) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.disease-card').forEach(card => {
+        const s = card.dataset.specialty;
+        card.style.display = (specialty==='all'||(specialtyMap[specialty]&&specialtyMap[specialty].includes(s)))?'flex':'none';
+    });
+}
+
+const input = document.getElementById('customInput');
+input.addEventListener('input', function() {
+    const val = this.value.toLowerCase();
+    const sug = document.getElementById('suggestions');
+    if (!val) { sug.style.display='none'; return; }
+    const matches = allDiseases.filter(d => d.name.toLowerCase().includes(val));
+    if (!matches.length) { sug.style.display='none'; return; }
+    sug.innerHTML = matches.map(d => `<div class="sug-item" onclick="searchDisease('${d.name}')">${d.icon} <strong>${d.name}</strong><span>${d.specialty}</span></div>`).join('');
+    sug.style.display = 'block';
+});
+
+document.addEventListener('click', e => {
+    if (!e.target.closest('.search-section')) document.getElementById('suggestions').style.display='none';
+    if (!e.target.closest('.sym-input-wrap')) document.getElementById('symAutocomplete').style.display='none';
+});
+
+function searchCustom() { const n=input.value.trim(); if(n) searchDisease(n); }
+input.addEventListener('keypress', e => { if(e.key==='Enter') searchCustom(); });
+
+function searchDisease(name) {
+    document.getElementById('suggestions').style.display='none';
+    input.value = name;
+    document.querySelectorAll('.disease-card').forEach(c => c.classList.toggle('active-card', c.querySelector('.disease-name').textContent===name));
+    fetch('/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({disease:name})})
+    .then(r=>r.json()).then(data=>showResults(data));
+}
+
+function showResults(data) {
+    currentResult = data;
+    const results = document.getElementById('results');
+    const noResult = document.getElementById('noResult');
+    if (!data.drugs.length && !data.doctors.length) {
+        results.style.display='none'; noResult.style.display='block';
+        noResult.scrollIntoView({behavior:'smooth'}); return;
+    }
+    noResult.style.display='none'; results.style.display='block';
+    const disease = allDiseases.find(d=>d.name===data.disease);
+    document.getElementById('resultIcon').textContent = disease?disease.icon:'🏥';
+    document.getElementById('diseaseName').textContent = data.disease;
+    const severityColors={'Low':'#00ff88','Moderate':'#ffd93d','High':'#ff9f43','Critical':'#ff6b6b'};
+    const sev = data.severity||'Moderate';
+    const sevEl = document.getElementById('severityBadge');
+    sevEl.innerHTML=`<i class="fas fa-exclamation-circle"></i> ${sev}`;
+    sevEl.style.cssText=`background:${severityColors[sev]||'#888'}22;color:${severityColors[sev]||'#888'};border:1px solid ${severityColors[sev]||'#888'}44`;
+    document.getElementById('ageBadge').innerHTML=`<i class="fas fa-users"></i> ${data.affected_age||'All ages'}`;
+    document.getElementById('descriptionBox').innerHTML=`<i class="fas fa-info-circle"></i> ${data.description}`;
+    document.getElementById('symptomsList').innerHTML = data.symptoms.map(s=>`<li><i class="fas fa-check-circle"></i> ${s}</li>`).join('');
+    document.getElementById('drugsList').innerHTML = data.drugs.map(d=>`
+        <div class="drug-item">
+            <div class="drug-name"><i class="fas fa-capsules"></i> ${d.name}
+                <button class="drug-info-btn" onclick="showDrugInfo('${d.name}','${d.warning}')"><i class="fas fa-info"></i></button>
+                <button class="add-reminder-btn" onclick="addReminderPrompt('${d.name}')">⏰ Remind</button>
+            </div>
+            <div class="drug-warning"><i class="fas fa-exclamation-triangle"></i> ${d.warning}</div>
+        </div>`).join('');
+    document.getElementById('doctorsList').innerHTML = data.doctors.map(doc=>`<li><i class="fas fa-stethoscope"></i> ${doc}</li>`).join('');
+    const prevBox = document.getElementById('preventionBox');
+    if (data.prevention) { prevBox.innerHTML=`<div class="prev-title"><i class="fas fa-shield-alt"></i> Prevention</div><p>${data.prevention}</p>`; prevBox.style.display='block'; }
+    else prevBox.style.display='none';
+    document.getElementById('actionButtons').innerHTML=`<button class="book-btn" onclick="openModal('${data.doctors[0]||'Specialist'}','${data.disease}')"><i class="fas fa-calendar-check"></i> Book Appointment</button>`;
+    results.scrollIntoView({behavior:'smooth'});
+}
+
+function closeResults() { document.getElementById('results').style.display='none'; }
+function showDrugInfo(name, warning) { showToast(`💊 ${name}: ${warning}`, 4000); }
+
+function speakResult() {
+    if (!currentResult || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const text = `Disease: ${currentResult.disease}. ${currentResult.description}. Symptoms: ${currentResult.symptoms.join(', ')}. Medications: ${currentResult.drugs.map(d=>d.name).join(', ')}.`;
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.rate=0.9; utter.lang='en-US';
+    window.speechSynthesis.speak(utter);
+    showToast('🔊 Reading aloud...', 2000);
+}
+
+function exportPDF() {
+    if (!currentResult) return;
+    showToast('📄 Generating PDF...', 2000);
+    fetch('/export_pdf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(currentResult)})
+    .then(r=>r.blob()).then(blob=>{
+        const url=URL.createObjectURL(blob);
+        const a=document.createElement('a');
+        a.href=url; a.download=`Medical_Report_${currentResult.disease}.pdf`; a.click();
+        URL.revokeObjectURL(url);
+        showToast('✅ PDF downloaded!', 2500);
+    });
+}
+
+function startVoiceSearch() {
+    if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) { showToast('⚠️ Voice not supported', 2500); return; }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const recognition = new SR();
+    recognition.lang='en-US';
+    document.getElementById('micIcon').className='fas fa-microphone-slash';
+    showToast('🎙️ Listening...', 3000);
+    recognition.onresult = e => { const t=e.results[0][0].transcript; input.value=t; document.getElementById('micIcon').className='fas fa-microphone'; searchDisease(t); };
+    recognition.onerror = () => { document.getElementById('micIcon').className='fas fa-microphone'; showToast('⚠️ Try again', 2000); };
+    recognition.start();
+}
+
+function startSymptomVoice() {
+    if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) { showToast('⚠️ Voice not supported', 2500); return; }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const recognition = new SR();
+    recognition.lang='en-US';
+    showToast('🎙️ Listening for symptom...', 3000);
+    recognition.onresult = e => { const t=e.results[0][0].transcript; document.getElementById('symptomInput').value=t; addSymptom(); showToast(`✅ Added: ${t}`, 2000); };
+    recognition.onerror = () => showToast('⚠️ Try again', 2000);
+    recognition.start();
+}
+
+const symInput = document.getElementById('symptomInput');
+symInput.addEventListener('input', function() {
+    const val=this.value.toLowerCase().trim();
+    const ac=document.getElementById('symAutocomplete');
+    if (!val) { ac.style.display='none'; return; }
+    const matches=allSymptoms.filter(s=>s.toLowerCase().includes(val)).slice(0,6);
+    if (!matches.length) { ac.style.display='none'; return; }
+    ac.innerHTML=matches.map(s=>`<div class="ac-item" onclick="selectSymptom('${s}')">${s}</div>`).join('');
+    ac.style.display='block';
+});
+symInput.addEventListener('keypress', e => { if(e.key==='Enter') addSymptom(); });
+
+function selectSymptom(sym) { symInput.value=sym; document.getElementById('symAutocomplete').style.display='none'; addSymptom(); }
+function addSymptom() { const val=symInput.value.trim(); if(!val||symptoms.includes(val)){symInput.value='';return;} symptoms.push(val); renderTags(); symInput.value=''; document.getElementById('symAutocomplete').style.display='none'; }
+function removeSymptom(sym) { symptoms=symptoms.filter(s=>s!==sym); renderTags(); }
+function renderTags() { document.getElementById('symptomTags').innerHTML=symptoms.map(s=>`<div class="sym-tag">${s}<button onclick="removeSymptom('${s}')"><i class="fas fa-times"></i></button></div>`).join(''); }
+
+function analyzeSymptoms() {
+    if (!symptoms.length) { showToast('⚠️ Add at least one symptom!',2500); return; }
+    document.getElementById('analyzeText').style.display='none';
+    document.getElementById('analyzeLoader').style.display='inline';
+    fetch('/symptoms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({symptoms:symptoms.join(',')})})
+    .then(r=>r.json()).then(data=>{
+        document.getElementById('analyzeText').style.display='inline';
+        document.getElementById('analyzeLoader').style.display='none';
+        const div=document.getElementById('symptomResults');
+        if (!data.length) {
+            div.innerHTML=`<div class="empty-state"><i class="fas fa-search-minus"></i><h3>No Matches Found</h3><p>Try different symptoms.</p></div>`;
+        } else {
+            div.innerHTML=`<h3><i class="fas fa-clipboard-list"></i> Possible Conditions — ${data.length} found</h3><div class="sym-results-grid">${data.map(d=>{
+                const meta=allDiseases.find(x=>x.name===d.disease);
+                const scoreColor=d.score>=70?'#00ff88':d.score>=40?'#ffd93d':'#ff9f43';
+                return `<div class="sym-result-card" onclick="searchDisease('${d.disease}')">
+                    <div class="sym-result-icon">${meta?meta.icon:'🏥'}</div>
+                    <div class="sym-result-info"><div class="sym-result-name">${d.disease}</div><div class="sym-matched">${d.matched_symptoms.map(s=>`<span class="match-tag">${s}</span>`).join('')}</div></div>
+                    <div class="confidence-score" style="color:${scoreColor};border-color:${scoreColor}44;background:${scoreColor}11"><div class="score-num">${d.score}%</div><div class="score-label">match</div></div>
+                </div>`;
+            }).join('')}</div>`;
+        }
+        div.style.display='block'; div.scrollIntoView({behavior:'smooth'});
+    });
+}
+
+function handleDrop(e) { e.preventDefault(); document.getElementById('uploadArea').classList.remove('drag-over'); const file=e.dataTransfer.files[0]; if(file) processFile(file); }
+function analyzeFile(input) { if(input.files[0]) processFile(input.files[0]); }
+function processFile(file) {
+    const resultDiv=document.getElementById('uploadResult');
+    resultDiv.innerHTML='<div class="upload-loading"><i class="fas fa-spinner fa-spin"></i> Analyzing...</div>';
+    resultDiv.style.display='block';
+    const formData=new FormData(); formData.append('file',file);
+    fetch('/upload',{method:'POST',body:formData}).then(r=>r.json()).then(data=>{
+        let html=`<div class="upload-success"><i class="fas fa-check-circle"></i> <strong>${data.filename}</strong> analyzed</div>`;
+        if (data.matched_diseases.length) {
+            html+=`<div class="upload-matches"><strong>🦠 Possible diseases:</strong><div class="upload-tags">${data.matched_diseases.map(d=>{const meta=allDiseases.find(x=>x.name===d);return`<span class="upload-tag" onclick="searchDisease('${d}')">${meta?meta.icon:'🏥'} ${d}</span>`;}).join('')}</div></div>`;
+        } else { html+=`<p class="upload-note">No diseases detected. Try searching manually.</p>`; }
+        resultDiv.innerHTML=html;
+    });
+}
+
+function openModal(doctor, disease) {
+    document.getElementById('modalDoctor').innerHTML=`<i class="fas fa-user-md"></i> ${doctor}`;
+    document.getElementById('modalOverlay').dataset.doctor=doctor;
+    document.getElementById('modalOverlay').dataset.disease=disease;
+    document.getElementById('modalOverlay').style.display='flex';
+    document.getElementById('patientName').focus();
+}
+function closeModal() { document.getElementById('modalOverlay').style.display='none'; }
+
+function confirmAppointment() {
+    const name=document.getElementById('patientName').value.trim();
+    const date=document.getElementById('appointmentDate').value;
+    const time=document.getElementById('appointmentTime').value;
+    const doctor=document.getElementById('modalOverlay').dataset.doctor||'';
+    const disease=document.getElementById('modalOverlay').dataset.disease||'';
+    if (!name||!date) { showToast('⚠️ Please fill all fields!',2500); return; }
+    fetch('/book_appointment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({patient:name,doctor,disease,date,time})})
+    .then(r=>r.json()).then(data=>{ closeModal(); showToast(`✅ ${data.message}`,3500); });
+}
+
+function addReminderPrompt(drugName) {
+    const time=prompt(`Set reminder time for ${drugName} (e.g. 08:00 AM):`);
+    if (time) {
+        fetch('/save_reminder',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({drug:drugName,disease:currentResult?.disease||'',time})})
+        .then(r=>r.json()).then(()=>showToast(`⏰ Reminder set for ${drugName} at ${time}`,3000));
+    }
+}
+
+function doLogout() { fetch('/logout').then(()=>window.location.href='/'); }
+
+function showToast(msg,duration=3000) {
+    const t=document.getElementById('toast');
+    t.textContent=msg; t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'),duration);
+}
+
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){closeModal();closeResults();} });
+</script>
+</body>
+</html>

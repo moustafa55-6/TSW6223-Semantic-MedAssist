@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register — MedAssist</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif}
+        body{min-height:100vh;background:linear-gradient(135deg,#0a0a2e,#1a1a4e,#0d2137);display:flex;align-items:center;justify-content:center;padding:20px}
+        .card{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:40px;width:100%;max-width:420px;backdrop-filter:blur(20px)}
+        .logo{text-align:center;margin-bottom:30px}
+        .logo i{font-size:3rem;color:#00d4ff;display:block;margin-bottom:10px}
+        .logo h1{font-size:1.8rem;font-weight:700;background:linear-gradient(90deg,#00d4ff,#7b2fff);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+        .logo p{color:#888;font-size:0.85rem;margin-top:5px}
+        .form-group{margin-bottom:18px}
+        .form-group label{display:block;font-size:0.82rem;color:#aaa;margin-bottom:7px}
+        .form-group input, .form-group select{width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:12px 15px;color:white;font-size:0.9rem;font-family:'Poppins',sans-serif;outline:none;transition:border 0.3s}
+        .form-group input:focus, .form-group select:focus{border-color:#00d4ff}
+        .form-group input::placeholder{color:#555}
+        .form-group select option{background:#1a1a4e;color:white}
+        .role-group{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+        .role-btn{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);color:#aaa;padding:12px;border-radius:10px;cursor:pointer;font-size:0.85rem;font-family:'Poppins',sans-serif;transition:all 0.3s;text-align:center}
+        .role-btn.active{border-color:#00d4ff;color:#00d4ff;background:rgba(0,212,255,0.08)}
+        .btn{width:100%;background:linear-gradient(135deg,#00d4ff,#7b2fff);border:none;color:white;padding:13px;border-radius:10px;cursor:pointer;font-size:0.95rem;font-family:'Poppins',sans-serif;font-weight:600;transition:all 0.3s;margin-top:5px}
+        .btn:hover{opacity:0.9;transform:translateY(-2px)}
+        .error{background:rgba(255,107,107,0.1);border:1px solid rgba(255,107,107,0.3);color:#ff6b6b;padding:10px 14px;border-radius:8px;font-size:0.82rem;margin-bottom:15px;display:none}
+        .success{background:rgba(0,255,136,0.1);border:1px solid rgba(0,255,136,0.3);color:#00ff88;padding:10px 14px;border-radius:8px;font-size:0.82rem;margin-bottom:15px;display:none}
+        .divider{text-align:center;color:#555;margin:20px 0;font-size:0.82rem}
+        .link-btn{width:100%;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);color:#aaa;padding:12px;border-radius:10px;cursor:pointer;font-size:0.88rem;font-family:'Poppins',sans-serif;transition:all 0.3s}
+        .link-btn:hover{border-color:#00d4ff;color:#00d4ff}
+        .back-btn{display:flex;align-items:center;gap:8px;color:#888;font-size:0.82rem;text-decoration:none;margin-bottom:20px;transition:color 0.2s}
+        .back-btn:hover{color:#00d4ff}
+        .role-label{font-size:0.82rem;color:#aaa;margin-bottom:8px}
+    </style>
+</head>
+<body>
+<div class="card">
+    <a href="/" class="back-btn"><i class="fas fa-arrow-left"></i> Back to MedAssist</a>
+    <div class="logo">
+        <i class="fas fa-user-plus"></i>
+        <h1>Create Account</h1>
+        <p>Join MedAssist today</p>
+    </div>
+    <div class="error" id="errorMsg"></div>
+    <div class="success" id="successMsg"></div>
+    <div class="form-group">
+        <label><i class="fas fa-user"></i> Username</label>
+        <input type="text" id="username" placeholder="Choose a username"/>
+    </div>
+    <div class="form-group">
+        <label><i class="fas fa-envelope"></i> Email</label>
+        <input type="email" id="email" placeholder="your@email.com"/>
+    </div>
+    <div class="form-group">
+        <label><i class="fas fa-lock"></i> Password</label>
+        <input type="password" id="password" placeholder="Min 6 characters"/>
+    </div>
+    <div class="role-label"><i class="fas fa-id-badge"></i> Register as:</div>
+    <div class="role-group">
+        <button class="role-btn active" id="patientBtn" onclick="setRole('patient')">
+            🧑‍⚕️ Patient
+        </button>
+        <button class="role-btn" id="doctorBtn" onclick="setRole('doctor')">
+            👨‍⚕️ Doctor
+        </button>
+    </div>
+    <button class="btn" onclick="doRegister()">
+        <i class="fas fa-user-plus"></i> Create Account
+    </button>
+    <div class="divider">— already have an account? —</div>
+    <button class="link-btn" onclick="window.location.href='/login'">
+        <i class="fas fa-sign-in-alt"></i> Sign In
+    </button>
+</div>
+<script>
+let selectedRole = 'patient';
+function setRole(role) {
+    selectedRole = role;
+    document.getElementById('patientBtn').classList.toggle('active', role==='patient');
+    document.getElementById('doctorBtn').classList.toggle('active', role==='doctor');
+}
+function doRegister() {
+    const username = document.getElementById('username').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value.trim();
+    if (!username || !email || !password) { showError('Please fill all fields'); return; }
+    if (password.length < 6) { showError('Password must be at least 6 characters'); return; }
+    fetch('/register', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({username, email, password, role: selectedRole})
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            document.getElementById('successMsg').textContent = `Welcome ${data.username}! Redirecting...`;
+            document.getElementById('successMsg').style.display = 'block';
+            setTimeout(() => {
+                window.location.href = data.role === 'doctor' ? '/doctor/dashboard' : '/';
+            }, 1500);
+        } else {
+            showError(data.message);
+        }
+    });
+}
+function showError(msg) {
+    const e = document.getElementById('errorMsg');
+    e.textContent = msg; e.style.display = 'block';
+}
+document.addEventListener('keypress', e => { if(e.key==='Enter') doRegister(); });
+</script>
+</body>
+</html>
